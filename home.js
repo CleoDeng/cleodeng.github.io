@@ -19,7 +19,7 @@ const IT=[
  ['hand','garden','Fine-liner, ink and marker',[1170,540,300],[226,958,220],[590,880,300]]];
 const field=$('#field'),one=$('#one'),hero=$('#hero'),pic=$('#pic'),sheet=$('#sheet'),fly=$('#fly'),txt=$('#txt'),body=$('#body'),bar=$('#bar'),tabs=$('#tabs');
 const S={ox:0,oy:0,vx:0,vy:0,t:0,k:1,open:null,p:0,top:0};let vw,vh,W,H,was=0;
-const its=IT.map(([p,id,place,...L],i)=>{const b=document.createElement('button');b.className='it';b.type='button';b.setAttribute('aria-label',`${PAGES[p].t}. ${place}`);b.innerHTML=`<span class="w w-${p}" aria-hidden="true">${WORDS[p]}</span><em>${place}</em>`;field.append(b);return{id,p,L,b,i,w:b.firstChild,ph:i*2.4}});
+const its=IT.map(([p,id,place,...L],i)=>{const b=document.createElement('button');b.className='it';b.type='button';b.setAttribute('aria-label',`${PAGES[p].t}. ${place}`);b.innerHTML=`<span class="w w-${p}" aria-hidden="true">${WORDS[p]}</span><em><i class="ti">${PAGES[p].t}</i><i>${place}</i></em>`;field.append(b);return{id,p,L,b,i,w:b.firstChild,ph:i*2.4}});
 const by=id=>its.find(q=>q.id===id),of=p=>its.find(q=>q.p===p);
 /* three layouts: wide, phone, tablet. The paper is always larger than the screen, so a title never shows twice */
 function size(){vw=innerWidth;vh=innerHeight;const n=vw<700?1:vw<vh*1.02?2:0,[bw,bh,lo,hi]=[[1440,860,.6,1.6],[390,800,.92,1.5],[820,1150,.7,1.6]][n];S.k=Math.max(lo,Math.min(hi,vw/bw,vh/bh));let mw=0,mh=0;
@@ -64,7 +64,7 @@ function fill(p,q){const g=PAGES[p];$('#top b').textContent=g.t;
  body.replaceChildren($('#t-'+p).content.cloneNode(true));$('.sec',body)?.classList.add('first');tabs.innerHTML=g.n.map(([i,t])=>`<button type="button" data-to="${i}">${t}</button>`).join('');
  for(const b of tabs.children)b.onclick=()=>one.scrollTo({top:$('#'+b.dataset.to,body).getBoundingClientRect().top+one.scrollTop-59,behavior:calm?'auto':'smooth'});
  for(const b of body.querySelectorAll('[data-go]'))b.onclick=()=>go(b.dataset.go);
- const nx=ORD[(ORD.indexOf(p)+1)%ORD.length];body.insertAdjacentHTML('beforeend',`<div class="wrap"><button type="button" class="next"><span>${p==='about'?'Start with':'Next project'}</span><b>${PAGES[nx].t}</b></button></div>`);$('.next',body).onclick=()=>go(nx)}
+ const nx=ORD[(ORD.indexOf(p)+1)%ORD.length];body.insertAdjacentHTML('beforeend',`<div class="wrap"><button type="button" class="next"><span>${p==='about'?'Start with':'Next project'}</span><b>${PAGES[nx].t}</b></button></div>`);$('.next',body).onclick=()=>go(nx);I18N.apply(one)}
 const T=calm?1:820,mix=(a,b,t)=>a+(b-a)*t;
 function anim(f){const s=performance.now(),me=++run;const go=n=>{if(me!==run)return;const u=Math.min(1,Math.max(0,(n-s)/T));f(1-Math.pow(1-u,4),u===1);if(u<1)requestAnimationFrame(go)};requestAnimationFrame(go)}
 function full(q){sheet.className='';sheet.innerHTML='';const live=q.id==='market'&&window.gl3;hero.style.touchAction=live?'pan-y':'';pic.style.pointerEvents=live?'none':'';if(live)return Promise.resolve();
@@ -83,7 +83,8 @@ function hide(){const q=S.open;if(!q)return;run++;fly.innerHTML='';one.classList
 /* ---- each project has its own address, so it can be sent on its own ---- */
 const NAME={about:'experience'},KEY={experience:'about'};
 const go=p=>{p=NAME[p]||p;if(location.hash.slice(1)===p)route();else location.hash=p};
-function route(first){const a=location.hash.slice(1),h=KEY[a]||a;if(PAGES[h]){if(S.open&&S.open.p===h)return;const was=!!S.open;if(was)run++;show(h,first||was);document.title=h==='about'?'Experience, Cleo Deng':PAGES[h].t+', Cleo Deng'}else{if(S.open)hide();document.title=TITLE}}
+function route(first){const a=location.hash.slice(1),h=KEY[a]||a;if(PAGES[h]){if(S.open&&S.open.p===h)return;const was=!!S.open;if(was)run++;show(h,first||was);name()}else{if(S.open)hide();document.title=TITLE}}
+const name=()=>{const p=S.open?.p;document.title=p?I18N.t(p==='about'?'Experience':PAGES[p].t)+(I18N.zh?' - ':', ')+'Cleo Deng':TITLE};
 const TITLE=document.title;addEventListener('hashchange',()=>route());
 const shut=()=>{location.hash='home'};$('#x').onclick=shut;
 function mark(){one.classList.toggle('down',one.scrollTop>8);let c=-1;[...tabs.children].forEach((b,i)=>{const e=$('#'+b.dataset.to,body);if(e&&e.getBoundingClientRect().top<vh*.4)c=i});[...tabs.children].forEach((b,i)=>b.classList.toggle('on',i===c));if(c!==mark.c){mark.c=c;const b=tabs.children[c];if(b&&tabs.scrollWidth>tabs.clientWidth)tabs.scrollTo({left:b.offsetLeft-tabs.offsetLeft-8,behavior:calm?'auto':'smooth'})}}
@@ -101,6 +102,15 @@ field.addEventListener('pointerdown',()=>drawer(false),true);
 let asked=false;const add=s=>new Promise((y,n)=>{const e=document.createElement('script');e.src=s;e.onload=y;e.onerror=n;document.body.append(e)});
 async function need(){if(asked||!window.DecompressionStream)return;asked=true;try{await add('three.min.js');await add('market.js');await add('model.js');const g=await makeModel($('#gl'),calm);window.gl3=g;if(S.open&&S.open.id==='market'){sheet.classList.remove('in');setTimeout(()=>{if(S.open?.id==='market')sheet.innerHTML=''},700);hero.style.touchAction='pan-y';pic.style.pointerEvents='none';tip()}}catch(e){window.gl3=null;console.info('Model not shown',e&&e.message)}}
 addEventListener('load',()=>setTimeout(need,3500));
-addEventListener('resize',size);size();document.fonts.ready.then(size);for(const q of its)pos(q);requestAnimationFrame(tick);route(true);
+addEventListener('resize',size);size();document.fonts.ready.then(size);for(const q of its)pos(q);requestAnimationFrame(tick);
+/* ---- two languages. The page stays where it is when the language changes ---- */
+async function relang(l){let at=null;const L=()=>[...body.querySelectorAll('.sec')];if(S.open){const i=L().findLastIndex(e=>e.getBoundingClientRect().top<140);if(i>=0){const r=L()[i].getBoundingClientRect();at=[i,(140-r.top)/r.height]}}
+ try{await I18N.set(l)}catch{return}
+ try{localStorage.setItem('lang',l)}catch{}
+ try{const u=new URL(location.href);l==='zh'?u.searchParams.set('lang','zh'):u.searchParams.delete('lang');history.replaceState(null,'',u)}catch{}
+ size();if(S.open){const q=S.open;fill(q.p,q);place(q);PageKit.init(body);if(at){const r=L()[at[0]].getBoundingClientRect();one.scrollTop+=r.top-140+at[1]*r.height}mark()}name()}
+document.querySelectorAll('.lang').forEach(b=>b.onclick=()=>relang(I18N.zh?'en':'zh'));
+const first=(()=>{const u=new URLSearchParams(location.search).get('lang');if(u)return u;try{return localStorage.getItem('lang')}catch{}})();
+if(first==='zh'){const d=document.documentElement;d.classList.add('wait');I18N.set('zh').catch(()=>{}).finally(()=>{d.classList.remove('wait');size();route(true)})}else route(true);
 window.HOME={S,by,go,its};
 }
